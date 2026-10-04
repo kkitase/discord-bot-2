@@ -106,6 +106,25 @@ ${BREVITY_RULE}
   `.trim();
 }
 
+/**
+ * メディア投稿（動画・画像）の内容分析と称賛用プロンプト
+ * @param {string} userName - 投稿者名
+ * @returns {string} プロンプト
+ */
+function mediaAnalysisComment(userName) {
+  return `
+${PERSONA}
+${userName}が素晴らしい動画か画像を投稿してくれたよ！
+
+【指示】
+1. 添付されたメディア（画像または動画）の内容をよく見て、何が写っているか、どんな素晴らしい点があるか、具体的に分析してね！
+2. 分析した内容を盛り込みつつ、「すごい！」「いいぞ！」「〇〇がバッチリだね！」といった、最高にポジティブで熱い称賛の言葉を送ってね！
+3. 単なる定型文ではなく、そのメディア独自の良さを指摘することが大事だよ！
+${BREVITY_RULE}
+${SPIRIT}
+  `.trim();
+}
+
 module.exports = {
   PERSONA,
   BREVITY_RULE,
@@ -114,5 +133,6 @@ module.exports = {
   introResponse,
   mentionResponse,
   randomEncouragement,
+  mediaAnalysisComment,
   systemInstruction,
 };

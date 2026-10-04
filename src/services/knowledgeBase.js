@@ -134,22 +134,6 @@ class KnowledgeBaseService {
   }
 
   /**
-   * rule.md の内容を取得
-   * @returns {string}
-   */
-  getRuleMarkdown() {
-    return this.ruleMarkdown;
-  }
-
-  /**
-   * labs/ の内容を取得
-   * @returns {string}
-   */
-  getLabsContent() {
-    return this.labsContent;
-  }
-
-  /**
    * 全てのナレッジ（rule.md + labs/）を取得
    * @returns {string}
    */

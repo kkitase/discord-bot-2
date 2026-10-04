@@ -7,6 +7,7 @@ const { Client, GatewayIntentBits } = require("discord.js");
 const express = require("express");
 
 const logger = require("./utils/logger");
+const { createInitialState } = require("./config");
 const GeminiService = require("./services/gemini");
 const KnowledgeBaseService = require("./services/knowledgeBase");
 const { registerEvents } = require("./events");
@@ -45,7 +46,6 @@ function startHealthCheckServer(port) {
 /**
  * グレースフルシャットダウンを設定
  * @param {Client} client - Discordクライアント
- * @param {ReminderService} reminderService - リマインダーサービス
  */
 function setupGracefulShutdown(client) {
   const shutdown = () => {
@@ -88,13 +88,8 @@ async function startBot(config) {
     await geminiService.initializeCache(knowledgeContent);
   }
 
-  // 状態オブジェクト
-  const state = {
-    mentionsEnabled: true,
-    welcomeEnabled: true,
-    introEnabled: true,
-    reactionsEnabled: true,
-  };
+  // 状態オブジェクト（機能定義の default 値から生成）
+  const state = createInitialState();
 
   // サービスオブジェクト
   const services = {

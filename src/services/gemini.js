@@ -65,14 +65,32 @@ class GeminiService {
    * @returns {Promise<string>} 生成されたテキスト
    */
   async generateContent(prompt) {
-    // キャッシュがある場合は cachedModel を、ない場合は通常の model を使用
-    const targetModel =
-      this.cachedModel ||
-      this.model ||
-      this.genAI.getGenerativeModel({ model: this.modelName });
-    const result = await targetModel.generateContent(prompt);
-    const response = result.response;
-    return response.text();
+    try {
+      // キャッシュがある場合は cachedModel を、ない場合は通常の model を使用
+      const targetModel =
+        this.cachedModel ||
+        this.model ||
+        this.genAI.getGenerativeModel({ model: this.modelName });
+      const result = await targetModel.generateContent(prompt);
+      return result.response.text();
+    } catch (error) {
+      // キャッシュ失効（403 Forbidden / CachedContent not found）の場合のハンドリング
+      if (error.message && error.message.includes("CachedContent not found")) {
+        logger.warn(
+          "Context Cache が失効または見つかりません。通常の生成にフォールバックします。",
+        );
+        this.cachedModel = null;
+        this.cacheName = null;
+
+        // 通常のモデルで再試行
+        const fallbackModel =
+          this.model ||
+          this.genAI.getGenerativeModel({ model: this.modelName });
+        const result = await fallbackModel.generateContent(prompt);
+        return result.response.text();
+      }
+      throw error;
+    }
   }
 
   /**
@@ -117,13 +135,36 @@ class GeminiService {
   }
 
   /**
-   * スケジュールリマインダーを生成
-   * @param {string} scheduleText - スケジュールテキスト
-   * @returns {Promise<string>} 生成されたリマインダー
+   * メディア投稿の内容を分析してコメントを生成
+   * @param {string} userName - 投稿者名
+   * @param {Object} mediaData - メディアデータ { mimeType, data (base64) }
+   * @returns {Promise<string>} 生成されたコメント
    */
-  async generateScheduleReminder(scheduleText) {
-    const prompt = prompts.scheduleReminder(scheduleText);
-    return this.generateContent(prompt);
+  async generateMediaAnalysisComment(userName, mediaData) {
+    try {
+      const prompt = prompts.mediaAnalysisComment(userName);
+      const targetModel =
+        this.cachedModel ||
+        this.model ||
+        this.genAI.getGenerativeModel({ model: this.modelName });
+
+      const parts = [{ text: prompt }];
+
+      if (mediaData) {
+        parts.push({
+          inlineData: {
+            mimeType: mediaData.mimeType,
+            data: mediaData.data,
+          },
+        });
+      }
+
+      const result = await targetModel.generateContent(parts);
+      return result.response.text();
+    } catch (error) {
+      logger.error("メディア分析コメントの生成に失敗しました", error);
+      throw error;
+    }
   }
 }
 

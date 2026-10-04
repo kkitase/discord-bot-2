@@ -1,19 +1,12 @@
 const { SlashCommandBuilder } = require("discord.js");
+const { FEATURES, FEATURE_BY_KEY } = require("../config");
 const logger = require("../utils/logger");
 
-const FEATURE_NAMES = {
-  mention: "Mention Response",
-  welcome: "Welcome Message",
-  intro: "Introduction Reply",
-  reaction: "Ambient Reactions",
-};
-
-const STATE_KEYS = {
-  mention: "mentionsEnabled",
-  welcome: "welcomeEnabled",
-  intro: "introEnabled",
-  reaction: "reactionsEnabled",
-};
+// feature 選択肢（各機能 + 全機能を一括操作する "all"）
+const FEATURE_CHOICES = [
+  ...FEATURES.map((f) => ({ name: f.key, value: f.key })),
+  { name: "all", value: "all" },
+];
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -23,22 +16,17 @@ module.exports = {
       option
         .setName("feature")
         .setDescription(
-          "The feature to configure (omit to view current status)."
+          "The feature to configure (omit to view current status).",
         )
         .setRequired(false)
-        .addChoices(
-          { name: "mention", value: "mention" },
-          { name: "welcome", value: "welcome" },
-          { name: "intro", value: "intro" },
-          { name: "reaction", value: "reaction" }
-        )
+        .addChoices(...FEATURE_CHOICES),
     )
     .addStringOption((option) =>
       option
-        .setName("stauts") // User requested "stauts" (likely typo but following exactly)
+        .setName("status")
         .setDescription("The status to set: on or off.")
         .setRequired(false)
-        .addChoices({ name: "on", value: "on" }, { name: "off", value: "off" })
+        .addChoices({ name: "on", value: "on" }, { name: "off", value: "off" }),
     ),
 
   /**
@@ -49,13 +37,13 @@ module.exports = {
   async execute(interaction, state) {
     logger.info(
       `[config] コマンド実行開始: feature=${interaction.options.getString(
-        "feature"
-      )}, stauts=${interaction.options.getString("stauts")}`
+        "feature",
+      )}, status=${interaction.options.getString("status")}`,
     );
 
     try {
       const feature = interaction.options.getString("feature");
-      const status = interaction.options.getString("stauts"); // Reading from "stauts"
+      const status = interaction.options.getString("status");
 
       // Verify state object
       if (!state) {
@@ -68,12 +56,12 @@ module.exports = {
         logger.info("[config] ステータス一覧を表示します");
         const statusMessage = [
           "**Current Bot Status:**",
-          `mention: ${state.mentionsEnabled ? "on" : "off"}`,
-          `welcome: ${state.welcomeEnabled ? "on" : "off"}`,
-          `intro: ${state.introEnabled ? "on" : "off"}`,
-          `reaction: ${state.reactionsEnabled ? "on" : "off"}`,
+          ...FEATURES.map(
+            (f) => `${f.key}: ${state[f.stateKey] ? "on" : "off"}`,
+          ),
           "",
-          "*To change settings, use `/config feature:[feature] stauts:[on/off]`*",
+          "*To change settings, use `/config feature:[feature] status:[on/off]`*",
+          "*Use `feature:all` to toggle every feature at once.*",
         ].join("\n");
 
         await interaction.reply({
@@ -84,9 +72,25 @@ module.exports = {
       }
 
       const enabled = status === "on";
-      const stateKey = STATE_KEYS[feature];
 
-      if (!stateKey) {
+      // feature:all で全機能を一括 on/off
+      if (feature === "all") {
+        logger.info(`[config] 全機能を一括更新します: ${status}`);
+        for (const f of FEATURES) {
+          state[f.stateKey] = enabled;
+        }
+
+        await interaction.reply({
+          content: `Set **all features** to **${status}**!`,
+          ephemeral: true,
+        });
+        logger.info("[config] レスポンス送信完了");
+        return;
+      }
+
+      const def = FEATURE_BY_KEY.get(feature);
+
+      if (!def) {
         logger.warn(`[config] 未知の機能が指定されました: ${feature}`);
         await interaction.reply({
           content: `Unknown feature: ${feature}`,
@@ -95,8 +99,8 @@ module.exports = {
         return;
       }
 
-      logger.info(`[config] 設定を更新します: ${stateKey} = ${enabled}`);
-      state[stateKey] = enabled;
+      logger.info(`[config] 設定を更新します: ${def.stateKey} = ${enabled}`);
+      state[def.stateKey] = enabled;
 
       await interaction.reply({
         content: `Set **${feature}** to **${status}**!`,

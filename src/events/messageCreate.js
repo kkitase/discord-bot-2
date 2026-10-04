@@ -25,7 +25,7 @@ module.exports = {
     services,
     config,
     knowledgeBaseContent,
-    client
+    client,
   ) {
     if (message.author.bot) return;
 
@@ -38,6 +38,29 @@ module.exports = {
         await this.handleIntroduction(message, services);
       }
       return;
+    }
+
+    // 複数チャンネルでのメディア投稿への分析コメント
+    const mediaChannelIds = config.mediaChannelIds || [];
+    if (
+      mediaChannelIds.includes(message.channel.id) &&
+      state.mediaCommentsEnabled &&
+      message.attachments.size > 0
+    ) {
+      const mediaAttachment = message.attachments.find(
+        (attachment) =>
+          attachment.contentType?.startsWith("image/") ||
+          attachment.contentType?.startsWith("video/"),
+      );
+      if (mediaAttachment) {
+        await this.handleMediaAnalysisComment(
+          message,
+          mediaAttachment,
+          services,
+        );
+        // メディアにコメントしたら、相槌・リアクション等の重複応答はしない
+        return;
+      }
     }
 
     // メンションへの応答
@@ -64,7 +87,7 @@ module.exports = {
       await message.channel.sendTyping();
 
       const text = await services.geminiService.generateIntroResponse(
-        message.content
+        message.content,
       );
       await message.reply(text);
 
@@ -88,7 +111,7 @@ module.exports = {
 
       const text = await services.geminiService.generateMentionResponse(
         userMessage,
-        knowledgeBaseContent
+        knowledgeBaseContent,
       );
 
       // すでにスレッド内かチェック
@@ -107,10 +130,10 @@ module.exports = {
     } catch (error) {
       logger.error(
         "Gemini APIとの連携またはスレッド作成でエラーが発生しました",
-        error
+        error,
       );
       await message.reply(
-        "ごめんね！今ちょっと調子が悪いんだ。もう一回試してみて！\nミュート中はメンションでのみ応答するよ！"
+        "ごめんね！今ちょっと調子が悪いんだ。もう一回試してみて！",
       );
     }
   },
@@ -125,7 +148,7 @@ module.exports = {
       if (Math.random() < REACTION_CHANCE) {
         // 絵文字リアクション
         const shuffledEmojis = [...REACTION_EMOJIS].sort(
-          () => 0.5 - Math.random()
+          () => 0.5 - Math.random(),
         );
         const reactionsToAdd = Math.floor(Math.random() * 4) + 2;
 
@@ -137,12 +160,42 @@ module.exports = {
         await message.channel.sendTyping();
 
         const text = await services.geminiService.generateRandomEncouragement(
-          message.content
+          message.content,
         );
         await message.channel.send(text);
       }
     } catch (error) {
       logger.error("ランダムリアクションまたは相槌の送信に失敗しました", error);
+    }
+  },
+
+  /**
+   * メディア投稿の内容を分析してコメントを処理
+   * @param {Message} message - メッセージ
+   * @param {Attachment} attachment - 添付ファイル
+   * @param {Object} services - サービスオブジェクト
+   */
+  async handleMediaAnalysisComment(message, attachment, services) {
+    try {
+      await message.channel.sendTyping();
+
+      // メディアをダウンロードしてBase64に変換
+      const response = await fetch(attachment.url);
+      const arrayBuffer = await response.arrayBuffer();
+      const base64 = Buffer.from(arrayBuffer).toString("base64");
+
+      const text = await services.geminiService.generateMediaAnalysisComment(
+        message.author.username,
+        {
+          mimeType: attachment.contentType,
+          data: base64,
+        },
+      );
+      await message.reply(text);
+
+      logger.info(`メディア投稿を分析してコメント: ${message.author.tag}`);
+    } catch (error) {
+      logger.error("メディア投稿の分析またはコメント生成に失敗しました", error);
     }
   },
 };

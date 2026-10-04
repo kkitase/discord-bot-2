@@ -12,6 +12,7 @@ const OPTIONAL_VARS = [
   "DISCORD_REMINDER_CHANNEL_ID",
   "DISCORD_WELCOME_CHANNEL_ID",
   "DISCORD_INTRO_CHANNEL_ID",
+  "DISCORD_MEDIA_CHANNEL_IDS",
   "GEMINI_MODEL",
   "PORT",
 ];
@@ -25,7 +26,7 @@ function validateEnv() {
   const missing = REQUIRED_VARS.filter((v) => !process.env[v]);
   if (missing.length > 0) {
     throw new Error(
-      `必須の環境変数が設定されていません: ${missing.join(", ")}`
+      `必須の環境変数が設定されていません: ${missing.join(", ")}`,
     );
   }
 
@@ -36,10 +37,13 @@ function validateEnv() {
     reminderChannelId: process.env.DISCORD_REMINDER_CHANNEL_ID || null,
     welcomeChannelId: process.env.DISCORD_WELCOME_CHANNEL_ID || null,
     introChannelId: process.env.DISCORD_INTRO_CHANNEL_ID || null,
+    mediaChannelIds: process.env.DISCORD_MEDIA_CHANNEL_IDS
+      ? process.env.DISCORD_MEDIA_CHANNEL_IDS.split(",").map((id) => id.trim())
+      : [],
 
     // Gemini設定
     geminiApiKey: process.env.GEMINI_API_KEY,
-    geminiModel: process.env.GEMINI_MODEL || "gemini-3-flash-preview",
+    geminiModel: process.env.GEMINI_MODEL || "gemini-3.5-flash",
 
     // サーバー設定
     port: parseInt(process.env.PORT, 10) || 8080,

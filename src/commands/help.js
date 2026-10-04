@@ -20,11 +20,13 @@ module.exports = {
 
 使えるコマンド:
 \`/config\`: View current status of all features.
-\`/config feature:[feature] stauts:[on/off]\`: Toggle features.
+\`/config feature:[feature] status:[on/off]\`: Toggle features.
   - \`mention\`: Respond only when mentioned.
   - \`welcome\`: Welcome message for new members.
   - \`intro\`: Enthusiastic replies to introductions.
   - \`reaction\`: Ambient reactions to chat.
+  - \`media\`: Comments on posted images and files.
+  - \`all\`: Toggle every feature at once (e.g. \`feature:all status:off\`).
 \`/help\`: このヘルプを表示するよ。
 
 困ったときはいつでもメンションしてね！一緒に頑張ろう！
