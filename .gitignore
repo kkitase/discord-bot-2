@@ -29,3 +29,6 @@ Thumbs.db
 coverage/
 dist/
 .cache/
+# 社内配布資料（ナレッジとしてデプロイには含めるが、公開リポジトリには置かない）
+labs/Agentic AI Bootcamp *.pdf
+labs/Hugging Face *.pdf

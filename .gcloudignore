@@ -1,0 +1,14 @@
+# gcloud builds submit でアップロードしないもの
+# .gitignore を流用すると labs/ の社内資料 PDF までナレッジから外れるため、個別に列挙する
+.gcloudignore
+.git
+.gitignore
+.env
+.DS_Store
+node_modules/
+docs/
+coverage/
+dist/
+.cache/
+.vscode/
+.idea/
